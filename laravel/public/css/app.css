@@ -145,14 +145,6 @@ input:disabled {
     margin: 0;
 }
 
-.menu .pengguna {
-    margin-top: auto;
-    padding-top: 12px;
-    font-size: 13px;
-    color: var(--tinta-lembut);
-    border-top: 2px solid var(--tinta);
-}
-
 .isi {
     flex: 1;
     min-width: 0;
@@ -816,9 +808,8 @@ code {
         margin: 0;
     }
 
-    .menu .pengguna {
-        margin-top: 10px;
-        padding-top: 8px;
+    .nama-akun {
+        display: none;
     }
 
     .isi {
@@ -1003,4 +994,76 @@ th a.urut-aktif span {
     margin: 12px 0 0;
     font-size: 14px;
     color: var(--tinta-lembut);
+}
+
+/* Judul halaman dan menu akun (Profil, Logout) di pojok kanan atas */
+.kepala-isi {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--tinta);
+}
+
+.kepala-isi h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.tautan-profil {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 4px 14px 4px 4px;
+    color: var(--tinta);
+    text-decoration: none;
+    background: var(--kertas);
+    border: 1px solid var(--garis);
+    border-radius: 999px;
+}
+
+.tautan-profil:hover {
+    background: var(--hijau-muda);
+}
+
+.tautan-profil.aktif {
+    border: 2px solid var(--tinta);
+}
+
+.ikon-akun {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: #ffffff;
+    background: var(--hijau);
+    border-radius: 50%;
+}
+
+.nama-akun {
+    display: flex;
+    flex-direction: column;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.nama-akun small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--tinta-lembut);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }

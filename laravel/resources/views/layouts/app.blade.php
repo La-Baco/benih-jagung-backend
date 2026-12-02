@@ -22,21 +22,27 @@
                 <a href="{{ route('klasifikasi') }}" class="{{ request()->routeIs('klasifikasi') ? 'aktif' : '' }}">Klasifikasi</a>
             @endif
             <a href="{{ route('riwayat') }}" class="{{ request()->routeIs('riwayat') ? 'aktif' : '' }}">Riwayat</a>
-            <a href="{{ route('profil') }}" class="{{ request()->routeIs('profil') ? 'aktif' : '' }}">Profil</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit">Logout</button>
             </form>
         </nav>
-
-        <div class="pengguna">
-            {{ auth()->user()->nama }}<br>
-            Pengguna: {{ auth()->user()->role }}
-        </div>
     </aside>
 
     <main class="isi">
-        <h1>@yield('judul')</h1>
+        <div class="kepala-isi">
+            <h1>@yield('judul')</h1>
+
+            {{-- Profil di pojok kanan atas: ikon dan nama pengguna membuka halaman Profil --}}
+            <a href="{{ route('profil') }}" class="tautan-profil{{ request()->routeIs('profil') ? ' aktif' : '' }}"
+               title="Profil {{ auth()->user()->nama }}">
+                <span class="ikon-akun" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </span>
+                <span class="nama-akun">{{ auth()->user()->nama }}<small>{{ auth()->user()->role }}</small></span>
+                <span class="sr-only">Profil</span>
+            </a>
+        </div>
 
         @if (session('pesan'))
             <div class="pesan-sukses">{{ session('pesan') }}</div>

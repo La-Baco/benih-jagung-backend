@@ -44,6 +44,20 @@ class RevisiSistemTest extends TestCase
         $this->actingAs($admin)->get('/admin/model')->assertNotFound();
     }
 
+    public function test_profil_di_pojok_kanan_atas_dan_logout_di_menu_samping(): void
+    {
+        $html = $this->actingAs($this->admin(['nama' => 'Admin Utama']))->get('/admin/dashboard')->assertOk()->getContent();
+
+        $menuSamping = substr($html, strpos($html, '<aside'), strpos($html, '</aside>') - strpos($html, '<aside'));
+        $kepala = substr($html, strpos($html, '<div class="kepala-isi">'), 1500);
+
+        $this->assertStringNotContainsString('Profil', $menuSamping);
+        $this->assertStringContainsString('action="'.route('logout').'"', $menuSamping);
+        $this->assertStringContainsString('href="'.route('profil').'" class="tautan-profil', $kepala);
+        $this->assertStringContainsString('Admin Utama', $kepala);
+        $this->assertStringNotContainsString('/logout', $kepala);
+    }
+
     public function test_halaman_login_memuat_reset_dan_ingat_saya(): void
     {
         $this->get('/login')->assertOk()
@@ -107,6 +121,8 @@ class RevisiSistemTest extends TestCase
     public function test_tabel_pengguna_cari_filter_urut_dan_nomor(): void
     {
         $admin = $this->admin(['nama' => 'Admin Utama', 'email' => 'utama@benih.test']);
+        // Admin yang sedang masuk selalu tampil di menu akun, jadi filter diperiksa dengan admin kedua.
+        $this->admin(['nama' => 'Admin Kedua', 'email' => 'kedua@benih.test']);
         $budi = User::factory()->create(['nama' => 'Budi', 'email' => 'budi@benih.test']);
         User::factory()->create(['nama' => 'Siti', 'email' => 'siti@benih.test']);
 
@@ -119,10 +135,10 @@ class RevisiSistemTest extends TestCase
         $this->actingAs($admin)->get('/admin/pengguna?cari='.$budi->id)->assertOk()->assertSee('budi@benih.test');
 
         $this->actingAs($admin)->get('/admin/pengguna?peran=Admin')->assertOk()
-            ->assertSee('utama@benih.test')->assertDontSee('budi@benih.test');
+            ->assertSee('kedua@benih.test')->assertDontSee('budi@benih.test');
 
         $this->actingAs($admin)->get('/admin/pengguna?peran=Petani&urut=nama&arah=desc')->assertOk()
-            ->assertSeeInOrder(['siti@benih.test', 'budi@benih.test'])->assertDontSee('utama@benih.test');
+            ->assertSeeInOrder(['siti@benih.test', 'budi@benih.test'])->assertDontSee('kedua@benih.test');
     }
 
     public function test_urutan_tidak_dikenal_diabaikan(): void

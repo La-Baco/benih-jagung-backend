@@ -28,3 +28,4 @@ document.querySelectorAll('[data-kosongkan]').forEach(function (tombol) {
         if (pertama) pertama.focus();
     });
 });
+
