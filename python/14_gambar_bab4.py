@@ -37,7 +37,7 @@ def kurva():
     # Akurasi dan loss dipisah menjadi dua gambar 2 x 2 agar masing-masing muat satu halaman.
     for kunci, judul, berkas in (("accuracy", "Akurasi", "kurva_akurasi_empat_skenario.png"),
                                  ("loss", "Loss", "kurva_loss_empat_skenario.png")):
-        fig, sumbu = plt.subplots(2, 2, figsize=(6.8, 5.0), sharex=False)
+        fig, sumbu = plt.subplots(2, 2, figsize=(6.8, 6.4), sharex=False)
         for ax, nama in zip(sumbu.ravel(), config.SKENARIO):
             r = baca_csv(FOLDER_PELATIHAN / nama / "riwayat_epoch.csv")
             ring = json.loads((FOLDER_PELATIHAN / nama / "ringkasan.json").read_text(encoding="utf-8"))

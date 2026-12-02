@@ -57,10 +57,20 @@ def augmentasi():
     nama = "layak_020.png"        # benih utuh dengan ujung jelas, sehingga arah rotasi mudah terlihat
     path = next((config.FOLDER_OLAH / "semua").rglob(nama))
     im = cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
+    # Augmentasi pelatihan Colab: rotasi 4 arah, flip, kecerahan +-12%, kontras 0,88-1,12, blur 3x3 (peluang 30%).
+    f = im.astype(np.float32) / 255
+    terang = np.clip(f + 0.12, 0, 1)
+    kontras = np.clip((f - f.mean(axis=(0, 1))) * 0.88 + f.mean(axis=(0, 1)), 0, 1)
+    blur = cv2.GaussianBlur(f, (3, 3), 0)
     varian = [("asli (0°)", im), ("rotasi 90°", np.rot90(im, 1)), ("rotasi 180°", np.rot90(im, 2)),
-              ("rotasi 270°", np.rot90(im, 3)), ("flip horizontal", im[:, ::-1]), ("flip vertikal", im[::-1])]
-    fig, sumbu = plt.subplots(2, 3, figsize=(6.3, 4.5))
-    for ax, (judul, v) in zip(sumbu.ravel(), varian):
+              ("rotasi 270°", np.rot90(im, 3)), ("flip horizontal", im[:, ::-1]), ("flip vertikal", im[::-1]),
+              ("kecerahan +12%", terang), ("kontras 0,88", kontras), ("blur 3×3", blur)]
+    # dua baris: 5 panel di atas, 4 panel di bawah (digeser setengah panel agar di tengah)
+    fig = plt.figure(figsize=(9.0, 4.0))
+    kisi = fig.add_gridspec(2, 10)
+    letak = [kisi[0, 2 * i:2 * i + 2] for i in range(5)] + [kisi[1, 2 * i + 1:2 * i + 3] for i in range(4)]
+    for tempat, (judul, v) in zip(letak, varian):
+        ax = fig.add_subplot(tempat)
         ax.imshow(v)
         ax.set_title(judul)
         ax.axis("off")
@@ -69,30 +79,43 @@ def augmentasi():
     plt.close(fig)
 
 
-def salah_s3(kolom=6, ukuran=224):
+def salah_s3(kolom=5, ukuran=224):
     jenis = {}
     with open(config.FOLDER_DATASET / "jenis_kerusakan.csv", encoding="utf-8") as f:
         for b in csv.DictReader(f):
             jenis[b["berkas"].replace(".jpg", ".png")] = b["jenis_kerusakan"].replace("_", " ")
-    with open(BUKTI / "05_evaluasi" / "semua_skenario" / "prediksi_uji_s3.csv", encoding="utf-8") as f:
-        p = [b for b in csv.DictReader(f) if b["label"] != b["prediksi"]]
-    p.sort(key=lambda b: (b["label"] == "0", b["berkas"]))     # FN dulu, lalu FP
+    with open(BUKTI / "05_evaluasi" / "semua_skenario" / f"prediksi_uji_{config.SKENARIO_SISTEM}.csv", encoding="utf-8") as f:
+        p = []
+        for b in csv.DictReader(f):
+            lbl = b.get("label", b.get("label_aktual"))
+            pred = b.get("prediksi")
+            if lbl != pred:
+                b["_lbl"] = lbl
+                p.append(b)
+    p.sort(key=lambda b: (b["_lbl"] == "0", b["berkas"]))     # FN dulu, lalu FP
     tinggi_label = 84
     baris = (len(p) + kolom - 1) // kolom
     lembar = np.full((baris * (ukuran + tinggi_label), kolom * (ukuran + 12), 3), 255, np.uint8)
     for i, b in enumerate(p):
-        citra = cv2.imread(str(config.FOLDER_OLAH / "uji" / config.NAMA_KELAS[int(b["label"])] / b["berkas"]))
+        citra = cv2.imread(str(config.FOLDER_OLAH / "uji" / config.NAMA_KELAS[int(b["_lbl"])] / b["berkas"]))
         r, k = divmod(i, kolom)
         y, x = r * (ukuran + tinggi_label), k * (ukuran + 12)
         lembar[y:y + ukuran, x:x + ukuran] = citra
-        ket = "FN" if b["label"] == "1" else "FP"
-        teks = [f"{ket}  {b['berkas'].replace('.png', '')}", f"skor {b['skor_kepercayaan_persen'].replace('.', ',')}%"]
+        ket = "FN" if b["_lbl"] == "1" else "FP"
+        if "skor_kepercayaan_persen" in b:
+            skor_str = b["skor_kepercayaan_persen"].replace(".", ",")
+        else:
+            p_val = float(b.get("peluang_layak", 0.5))
+            skor_val = max(p_val, 1.0 - p_val) * 100.0
+            skor_str = f"{skor_val:.2f}".replace(".", ",")
+        teks = [f"{ket}  {b['berkas'].replace('.png', '')}", f"skor {skor_str}%"]
         if ket == "FP":
-            teks.append(jenis.get(b["berkas"], "-"))
+            jenis_str = jenis.get(b["berkas"], jenis.get(b["berkas"].replace(".png", ".jpg"), "-"))
+            teks.append(jenis_str)
         for j, t in enumerate(teks):
             cv2.putText(lembar, t, (x + 2, y + ukuran + 24 + j * 26), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2,
                         cv2.LINE_AA)
-    cv2.imwrite(str(HASIL / "salah_prediksi_s3_besar.png"), lembar)
+    cv2.imwrite(str(HASIL / f"salah_prediksi_{config.SKENARIO_SISTEM}_besar.png"), lembar)
 
 
 def potong_hp(sumber, tujuan):

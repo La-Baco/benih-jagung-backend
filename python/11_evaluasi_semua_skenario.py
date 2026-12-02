@@ -20,6 +20,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import config
+import model_colab
 
 FOLDER_PELATIHAN = config.FOLDER_BUKTI / "04_pelatihan"
 FOLDER_BUKTI = config.FOLDER_BUKTI / "05_evaluasi" / "semua_skenario"
@@ -78,7 +79,7 @@ def main():
     hasil = []
     for nama in config.SKENARIO:
         ringkasan = json.loads((FOLDER_PELATIHAN / nama / "ringkasan.json").read_text(encoding="utf-8"))
-        model = keras.models.load_model(str(FOLDER_PELATIHAN / nama / f"model_{nama}.keras"))
+        model = model_colab.muat(nama)          # model hasil pelatihan Google Colab
         m = {b: metrik(data[b][2], model.predict(data[b][0], verbose=0).ravel()) for b in NAMA_BAGIAN}
         hasil.append({"skenario": nama, "ringkasan": ringkasan, **m})
 

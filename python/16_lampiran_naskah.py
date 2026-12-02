@@ -13,13 +13,11 @@ import config
 LATEX = Path(sys.argv[1])
 FOLDER = LATEX / "gambar" / "lampiran"
 BUKTI = config.FOLDER_BUKTI
+COLAB = Path(r"D:\SKRIPSI\hasil_pelatihan_colab_s1-s4")          # hasil pelatihan Google Colab, 27 November 2026
+DOK = Path(r"D:\SKRIPSI\DOKUMENTASI_BLACKBOX")
 
 NAMA_SKENARIO = {"s1": "S1 (3 blok, \\asing{batch} 16)", "s2": "S2 (3 blok, \\asing{batch} 32)",
                  "s3": "S3 (4 blok, \\asing{batch} 16)", "s4": "S4 (4 blok, \\asing{batch} 32)"}
-# screenshot tampilan baru (27 Nov 2026, folder "gambar aplikasi new") yang langkahnya sama dengan skenario lama
-PEMBARUAN = {"android_01a_registrasi_isian.png": "hp2_registrasi.png", "android_03a_login_isian.png": "hp2_login.png",
-             "android_03b_login_beranda.png": "hp2_beranda.png", "android_06a_tautan_terkirim.png": "hp2_lupa_sandi.png",
-             "android_10_riwayat_petani.png": "hp2_riwayat.png"}
 ASING = {"login", "logout", "website", "black", "box", "dashboard", "email", "png", "jpeg", "webp", "reset"}
 
 
@@ -40,12 +38,9 @@ def kisi(berkas, kolom, lebar, isi=0.95):
     for i in range(0, len(berkas), kolom):
         sel = []
         for p in berkas[i:i + kolom]:
-            baru = PEMBARUAN.get(p.name)
-            gambar = f"gambar/hasil/{baru}" if baru else f"gambar/lampiran/{p.name}"
-            tanda = "*" if baru else ""
             sel.append(f"\\begin{{minipage}}[t]{{{lebar}\\textwidth}}\\centering\n"
-                       f"\\fbox{{\\includegraphics[width={isi}\\linewidth]{{{gambar}}}}}\\\\[2pt]\n"
-                       f"{{\\footnotesize {keterangan(p.name)}{tanda}}}\n\\end{{minipage}}")
+                       f"\\fbox{{\\includegraphics[width={isi}\\linewidth]{{gambar/lampiran/{p.name}}}}}\\\\[2pt]\n"
+                       f"{{\\footnotesize {keterangan(p.name)}}}\n\\end{{minipage}}")
         # jarak tetap antarbaris (lingkungan center menambah jarak besar di atas dan bawah)
         baris.append("\\par\\noindent{\\centering\n" + "\\hfill\n".join(sel) + "\n\\par}\\vspace{6pt}")
     return "\n".join(baris)
@@ -85,90 +80,79 @@ def tabel_evaluasi():
 
 
 def log_pelatihan():
-    """Ringkas log terminal 04_latih.py: satu baris per epoch, angka tidak diubah.
-    Peringatan TensorFlow, tabel ringkasan model, dan path penyimpanan dibuang."""
-    isi = ["Log berikut diambil dari keluaran terminal \\texttt{04\\_latih.py} (berkas "
-           "\\texttt{bukti/04\\_pelatihan/s1--s4/log\\_04\\_latih\\_s*.txt}). Setiap baris memuat nomor \\asing{epoch}, "
-           "akurasi dan \\asing{loss} data latih, akurasi dan \\asing{loss} data validasi, serta keterangan apakah "
-           "\\asing{loss} validasi membaik. Peringatan TensorFlow dan lokasi penyimpanan model tidak ditampilkan.\n"]
+    """Riwayat per epoch hasil pelatihan Google Colab (riwayat_S*.csv dari CSVLogger), angka tidak diubah."""
+    isi = ["Log berikut diambil dari berkas riwayat pelatihan Google Colab (\\texttt{riwayat\\_S1.csv} sampai "
+           "\\texttt{riwayat\\_S4.csv}). Setiap baris memuat nomor \\asing{epoch}, akurasi dan \\asing{loss} data latih, "
+           "serta akurasi dan \\asing{loss} data validasi. Tanda * menandai \\asing{epoch} dengan \\asing{loss} validasi "
+           "terendah, yaitu bobot yang dipakai setelah \\asing{early stopping}.\n"]
     for s in config.SKENARIO:
-        baris = open(BUKTI / "04_pelatihan" / s / f"log_04_latih_{s}.txt", encoding="utf-8", errors="replace").read().splitlines()
-        mulai = next((b for b in baris if b.startswith("Mulai:")), "")
-        selesai = next((b for b in baris if b.startswith("Selesai:")), "")
-        param = next((b.strip() for b in baris if "Total params" in b), "")
-        keluar, epoch, catatan = [], None, ""
-        for b in baris:
-            m = re.match(r"Epoch (\d+)/(\d+)$", b.strip())
-            if m:
-                epoch = f"{int(m.group(1)):>3}/{m.group(2)}"
-                catatan = ""
-                continue
-            m = re.match(r"Epoch \d+: (val_loss improved from \S+ to [\d.]+|val_loss did not improve from [\d.]+)", b.strip())
-            if m:
-                catatan = m.group(1).replace("val_loss improved from", "membaik").replace(" to ", " -> ") \
-                    .replace("val_loss did not improve from", "tetap")
-                continue
-            m = re.search(r"accuracy: ([\d.]+) - loss: ([\d.]+) - val_accuracy: ([\d.]+) - val_loss: ([\d.]+)", b)
-            if m and epoch:
-                keluar.append(f"Epoch {epoch}  acc {m.group(1)}  loss {m.group(2)}  val_acc {m.group(3)}  "
-                              f"val_loss {m.group(4)}  ({catatan})")
-                epoch = None
-                continue
-            if "Restoring model weights" in b or "early stopping" in b:
-                keluar.append(b.strip())
+        with open(COLAB / f"riwayat_{s.upper()}.csv", encoding="utf-8") as f:
+            r = list(csv.DictReader(f))
+        terbaik = min(range(len(r)), key=lambda i: float(r[i]["val_loss"]))
+        keluar = ["Epoch   acc     loss    val_acc val_loss"]
+        for i, b in enumerate(r):
+            keluar.append(f"{int(b['epoch']) + 1:>3}/100 {float(b['accuracy']):.4f}  {float(b['loss']):.4f}  "
+                          f"{float(b['val_accuracy']):.4f}  {float(b['val_loss']):.4f}{'  *' if i == terbaik else ''}")
         isi.append(f"\\par\\Needspace{{6\\baselineskip}}\\noindent\\textbf{{Skenario {NAMA_SKENARIO[s]}}}\\par\\nopagebreak\n"
-                   "{\\fontsize{8bp}{9.6bp}\\selectfont\\begin{verbatim}\n"
-                   + "\n".join([mulai, param] + keluar + [selesai])
-                   + "\n\\end{verbatim}}")
+                   "{\\fontsize{8bp}{9.6bp}\\selectfont\\begin{verbatim}\n" + "\n".join(keluar) + "\n\\end{verbatim}}")
     return "\n".join(isi)
 
 
-def main():
-    bagian = ["% Dibuat otomatis oleh source_code/python/16_lampiran_naskah.py dari folder bukti. Jangan disunting manual.\n"]
+def potong_kartu(citra, tepi=24):
+    """Halaman login/lupa sandi website: buang latar kosong di sekitar kotak isian supaya terbaca saat dicetak."""
+    import numpy as np
+    latar = np.array([239, 244, 243])                      # warna latar halaman (BGR)
+    beda = np.abs(citra.astype(int) - latar).sum(axis=2) > 24
+    ys, xs = np.where(beda)
+    y0, y1 = max(ys.min() - tepi, 0), min(ys.max() + tepi, citra.shape[0])
+    x0, x1 = max(xs.min() - tepi, 0), min(xs.max() + tepi, citra.shape[1])
+    return citra[y0:y1, x0:x1]
 
-    bagian.append("\\lampiran{Hasil Pemeriksaan Lingkungan Pelatihan Model}{lamp:lingkungan}\n"
-                  "\\begin{center}\\fbox{\\includegraphics[width=0.92\\textwidth]{gambar/lampiran/log_lingkungan.png}}\\end{center}\n"
-                  "\\ketlampiran{Keluaran 01\\_cek\\_lingkungan.py pada laptop pelatihan, 13 November 2026.}")
+
+def salin_gambar():
+    """Kurva Colab ke gambar/lampiran; screenshot black box ke gambar/blackbox (dipakai Subbab Hasil Black Box Testing BAB IV)."""
+    import shutil
+    import cv2
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    for lama in list(FOLDER.glob("android_*.png")) + list(FOLDER.glob("web_*.png")):
+        lama.unlink()
+    for s in config.SKENARIO:
+        shutil.copy(COLAB / f"kurva_{s.upper()}.png", FOLDER / f"kurva_{s}.png")
+
+    BB = LATEX / "gambar" / "blackbox"
+    BB.mkdir(parents=True, exist_ok=True)
+    for lama in BB.glob("*.png"):
+        lama.unlink()
+    # Android: uji ke server 27 Nov (1-6, 10, 11) dan 22 Nov (7-9); bilah status dan navigasi HP dipotong.
+    for p in sorted((DOK / "PENGUJIAN_ULANG_ANDROID_SERVER").glob("[0-9]*.png")):
+        cv2.imwrite(str(BB / f"android_{p.name}"), cv2.imread(str(p))[110:2250])
+    # Website: uji ulang 2 Desember 2026 pada website hasil revisi (12_black_box_web.py).
+    for p in sorted((BUKTI / "10_black_box" / "web").glob("[0-9]*.png")):
+        citra = cv2.imread(str(p))
+        halaman_tamu = (citra[:, :230] == citra[0, 0]).all()   # tanpa menu samping = halaman login/lupa sandi
+        cv2.imwrite(str(BB / f"web_{p.name}"), potong_kartu(citra) if halaman_tamu else citra)
+
+
+def main():
+    salin_gambar()
+    bagian = ["% Dibuat otomatis oleh source_code/python/16_lampiran_naskah.py dari folder bukti. Jangan disunting manual.\n"]
 
     isi = ["\\lampiran{Kurva Pelatihan dan \\asing{Confusion Matrix} Data Uji Setiap Skenario}{lamp:kurva}"]
     for s in config.SKENARIO:
         # kurva dan confusion matrix berdampingan, satu baris per skenario
         isi.append(f"\\par\\Needspace{{6.5\\baselineskip}}\\noindent\\textbf{{Skenario {NAMA_SKENARIO[s]}}}\\par\\nopagebreak\n"
-                   f"\\noindent\\begin{{minipage}}[c]{{0.66\\textwidth}}\\includegraphics[width=\\linewidth]{{gambar/lampiran/kurva_{s}.png}}\\end{{minipage}}\\hfill\n"
-                   f"\\begin{{minipage}}[c]{{0.31\\textwidth}}\\includegraphics[width=\\linewidth]{{gambar/lampiran/cm_uji_{s}.png}}\\end{{minipage}}\\par\\vspace{{8pt}}")
+                   f"\\noindent\\begin{{minipage}}[c]{{0.70\\textwidth}}\\includegraphics[width=\\linewidth]{{gambar/lampiran/kurva_{s}.png}}\\end{{minipage}}\\hfill\n"
+                   f"\\begin{{minipage}}[c]{{0.27\\textwidth}}\\includegraphics[width=\\linewidth]{{gambar/lampiran/cm_uji_{s}.png}}\\end{{minipage}}\\par\\vspace{{8pt}}")
     bagian.append("\n".join(isi))
 
     bagian.append("\\lampiran{Log Pelatihan Setiap Skenario}{lamp:logpelatihan}\n" + log_pelatihan())
 
     bagian.append("\\lampiran{Hasil Evaluasi Keempat Skenario}{lamp:evaluasi}\n" + tabel_evaluasi())
 
-    bagian.append("\\lampiran{Perbandingan Augmentasi pada Data Validasi}{lamp:augmentasi}\n"
-                  "\\begin{center}\\includegraphics[width=\\textwidth]{gambar/lampiran/perbandingan_augmentasi.png}\\end{center}\n"
-                  "\\ketlampiran{Sumber: bukti/tanpa\\_augmentasi/perbandingan\\_augmentasi.png.}")
-
-    # hanya screenshot tampilan baru (27 Nov 2026, folder "gambar aplikasi new"); screenshot tampilan lama dibuang
-    android = [("hp2_registrasi.png", "Skenario 1: registrasi"), ("hp2_login.png", "Skenario 3: \\asing{login}"),
-               ("hp2_beranda.png", "Skenario 3: beranda setelah \\asing{login}"),
-               ("hp2_lupa_sandi.png", "Skenario 6: tautan lupa kata sandi terkirim"),
-               ("hp2_hasil_layak.png", "Skenario 7: hasil klasifikasi layak"),
-               ("hp2_hasil_tidak_layak.png", "Skenario 7: hasil klasifikasi tidak layak"),
-               ("hp2_riwayat.png", "Skenario 10: riwayat petani"), ("hp2_akun.png", "Skenario 11: halaman akun")]
-    sel = [f"\\begin{{minipage}}[t]{{0.235\\textwidth}}\\centering\n"
-           f"\\fbox{{\\includegraphics[width=0.94\\linewidth]{{gambar/hasil/{b}}}}}\\\\[2pt]\n"
-           f"{{\\footnotesize {k}}}\n\\end{{minipage}}" for b, k in android]
-    kisi_hp = "\n".join("\\par\\noindent{\\centering\n" + "\\hfill\n".join(sel[i:i + 4]) + "\n\\par}\\vspace{6pt}"
-                        for i in range(0, len(sel), 4))
-    bagian.append("\\lampiran{\\asing{Screenshot Black Box Testing} Aplikasi Android}{lamp:android}\n"
-                  "Pengujian dijalankan pada OPPO Reno4 (Android 12) dengan tampilan aplikasi yang diperbarui pada "
-                  "27 November 2026. Bilah status HP dipotong.\n\n" + kisi_hp)
-
-    web = sorted(FOLDER.glob("web_*.png"))
-    bagian.append("\\lampiran{\\asing{Screenshot Black Box Testing Website}}{lamp:web}\n"
-                  "Pengujian dijalankan pada Microsoft Edge 158, 22 November 2026.\n\n" + kisi(web, 2, 0.48))
+    # Screenshot black box tidak lagi dilampirkan: semuanya ditampilkan di Subbab Hasil Black Box Testing BAB IV.
 
     (LATEX / "akhir" / "lampiran.tex").write_text("\n\n".join(bagian) + "\n", encoding="utf-8")
-    print("lampiran.tex:", len(android), "android,", len(web), "web")
-
+    print("lampiran.tex selesai; gambar black box:", len(list((LATEX / "gambar" / "blackbox").glob("*.png"))))
 
 if __name__ == "__main__":
     main()
