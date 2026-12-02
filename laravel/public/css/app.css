@@ -314,6 +314,7 @@ label {
 input[type="text"],
 input[type="email"],
 input[type="password"],
+input[type="search"],
 select {
     width: 100%;
     min-height: 44px;
@@ -907,4 +908,99 @@ code {
 .keterangan-form {
     margin: 0 0 16px;
     font-size: 14px;
+}
+/* Login: "Ingat saya", tautan lupa kata sandi, serta tombol Reset dan Masuk */
+.baris-ingat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: -4px 0 16px;
+}
+
+.baris-ingat a {
+    color: var(--tinta);
+    font-weight: 600;
+}
+
+.kotak-centang {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 600;
+}
+
+.kotak-centang input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--hijau);
+}
+
+.dua-tombol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.kotak-login form .dua-tombol .tombol {
+    margin: 0;
+}
+
+/* Tabel Pengguna dan Riwayat: pencarian, filter peran, unduhan, dan urutan kolom */
+.saringan {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 14px;
+    margin-bottom: 16px;
+}
+
+.saringan input,
+.saringan select {
+    margin-bottom: 0;
+}
+
+.saringan-cari {
+    flex: 1 1 260px;
+}
+
+.saringan-peran {
+    flex: 0 0 150px;
+}
+
+.saringan-tombol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+th a.urut {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+th a.urut:hover {
+    text-decoration: underline;
+}
+
+th a.urut span {
+    font-size: 11px;
+    color: var(--tinta-lembut);
+}
+
+th a.urut-aktif span {
+    color: var(--hijau);
+}
+
+.jumlah-data {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--tinta-lembut);
 }

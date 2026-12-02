@@ -54,7 +54,9 @@ class KlasifikasiController extends Controller
     public function index(Request $request)
     {
         $pengguna = $request->user();
-        $riwayat = RiwayatKlasifikasi::where('user_id', $pengguna->id)->latest('id')->paginate(15);
+        // Parameter ?cari= untuk kolom pencarian di halaman Riwayat aplikasi. Ringkasan tetap dihitung dari semua riwayat.
+        $cari = mb_substr(trim((string) $request->query('cari', '')), 0, 100);
+        $riwayat = RiwayatKlasifikasi::where('user_id', $pengguna->id)->cari($cari)->latest('id')->paginate(15);
         $jumlah = RiwayatKlasifikasi::where('user_id', $pengguna->id)
             ->selectRaw('hasil_prediksi, count(*) as n')->groupBy('hasil_prediksi')->pluck('n', 'hasil_prediksi');
 

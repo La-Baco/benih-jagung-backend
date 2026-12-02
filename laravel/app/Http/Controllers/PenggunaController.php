@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Tabel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class PenggunaController extends Controller
 {
+    private const KOLOM_URUT = ['id', 'nama', 'email', 'role', 'created_at'];
+
     private $pesan = [
         'nama.required' => 'Nama wajib diisi.',
         'nama.max' => 'Nama maksimal 100 karakter.',
@@ -22,11 +25,46 @@ class PenggunaController extends Controller
         'role.in' => 'Peran tidak valid.',
     ];
 
-    public function index()
+    public function index(Request $request)
     {
         return view('admin.pengguna.index', [
-            'pengguna' => User::orderBy('role')->orderBy('nama')->get(),
+            'pengguna' => $this->saring($request)->paginate(Tabel::PER_HALAMAN)->withQueryString(),
         ]);
+    }
+
+    // Unduhan berisi semua baris yang cocok dengan pencarian, filter, dan urutan yang sedang dipakai.
+    public function unduh(Request $request)
+    {
+        $baris = (function () use ($request) {
+            $no = 0;
+            foreach ($this->saring($request)->lazy() as $item) {
+                yield [++$no, $item->id, $item->nama, $item->email, $item->role, $item->created_at?->format('d/m/Y H:i')];
+            }
+        })();
+
+        return Tabel::unduhCsv('pengguna-'.now()->format('Ymd-His').'.csv',
+            ['No', 'ID', 'Nama', 'Email', 'Peran', 'Terdaftar'], $baris);
+    }
+
+    private function saring(Request $request)
+    {
+        $cari = Tabel::cari($request);
+        $peran = Tabel::peran($request);
+        [$urut, $arah] = Tabel::urutan($request, self::KOLOM_URUT, 'id', 'asc');
+
+        return User::query()
+            ->when($cari !== '', function ($q) use ($cari) {
+                $q->where(function ($q) use ($cari) {
+                    $q->where('nama', 'like', Tabel::pola($cari))
+                        ->orWhere('email', 'like', Tabel::pola($cari));
+                    if (ctype_digit($cari)) {
+                        $q->orWhere('id', (int) $cari);
+                    }
+                });
+            })
+            ->when($peran, fn ($q) => $q->where('role', $peran))
+            ->orderBy($urut, $arah)
+            ->orderBy('id');
     }
 
     public function create()

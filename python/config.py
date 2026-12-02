@@ -13,13 +13,8 @@ FOLDER_MODEL = Path(os.environ.get("FOLDER_MODEL", FOLDER_PYTHON / "model"))
 FOLDER_DATASET = FOLDER_PROYEK / "dataset"
 FOLDER_OLAH = FOLDER_PROYEK / "dataset_olah"
 
-# Dipakai halaman admin (kelola dataset dan model unggahan).
+# Folder model penelitian (dipakai arsip penyaring objek di bawah).
 FOLDER_MODEL_PENELITIAN = FOLDER_PYTHON / "model"
-FOLDER_HASIL_PENELITIAN = Path(os.environ.get("FOLDER_HASIL_PENELITIAN", FOLDER_PROYEK / "bukti"))
-FOLDER_MODEL_UNGGAHAN = FOLDER_PROYEK / "model_unggahan"
-FOLDER_DATASET_TERHAPUS = FOLDER_PROYEK / "dataset_terhapus"
-JUMLAH_CITRA_PENELITIAN = 500
-KUNCI_LAYANAN = os.environ.get("KUNCI_LAYANAN", "")
 
 FILE_PRAPEMROSESAN = FOLDER_MODEL / "prapemrosesan.json"
 FILE_MODEL_AKHIR = FOLDER_MODEL / "model_akhir.keras"

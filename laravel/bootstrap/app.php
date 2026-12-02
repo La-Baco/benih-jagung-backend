@@ -53,9 +53,6 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*')) {
                 return response()->json(['message' => 'Ukuran berkas maksimal 10 MB.'], 413);
             }
-            if ($request->is('admin/*')) {
-                return redirect()->route('admin.dataset.index', ['galat' => 'ukuran']);
-            }
 
             return redirect()->route('klasifikasi', ['galat' => 'ukuran']);
         });

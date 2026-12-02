@@ -17,6 +17,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/saya', [SesiController::class, 'saya']);
     Route::post('/logout', [SesiController::class, 'keluar']);
     Route::post('/keluar', [SesiController::class, 'keluar']);
+    Route::put('/ubah-sandi', [SesiController::class, 'ubahSandi'])->middleware('throttle:10,1,ubah-sandi');
 
     Route::middleware('role:Petani')->group(function () {
         Route::post('/klasifikasi', [KlasifikasiController::class, 'store'])->middleware('throttle:30,1,klasifikasi');

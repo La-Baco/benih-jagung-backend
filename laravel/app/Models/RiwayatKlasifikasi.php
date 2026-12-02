@@ -39,6 +39,37 @@ class RiwayatKlasifikasi extends Model
         };
     }
 
+    // Pencarian riwayat (website dan aplikasi Android). Kata kunci bisa berupa hasil ("layak",
+    // "tidak layak"), ID riwayat, tanggal (27/11/2026 atau 27-11-2026), atau nama/email pengguna.
+    public function scopeCari($query, string $cari, bool $denganPengguna = false)
+    {
+        if ($cari === '') {
+            return $query;
+        }
+
+        // "layak" saja berarti kelas Layak, supaya riwayat Tidak Layak tidak ikut muncul.
+        if (mb_strtolower($cari) === 'layak') {
+            return $query->where('hasil_prediksi', 'Layak');
+        }
+
+        return $query->where(function ($q) use ($cari, $denganPengguna) {
+            $q->where('hasil_prediksi', 'like', '%'.addcslashes($cari, '%_\\').'%');
+
+            if (ctype_digit($cari)) {
+                $q->orWhere('id', (int) $cari);
+            }
+            if (preg_match('#^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$#', $cari, $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+                $q->orWhereDate('created_at', sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]));
+            }
+            if ($denganPengguna) {
+                $q->orWhereHas('user', function ($u) use ($cari) {
+                    $pola = '%'.addcslashes($cari, '%_\\').'%';
+                    $u->where('nama', 'like', $pola)->orWhere('email', 'like', $pola);
+                });
+            }
+        });
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

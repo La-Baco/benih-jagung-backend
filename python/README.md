@@ -3,7 +3,7 @@
 Folder ini berisi dua hal:
 
 1. **Skrip penelitian** `01` sampai `20`, yang dijalankan di laptop peneliti untuk menghasilkan model dan bukti BAB IV.
-2. **Layanan prediksi Flask** (`app.py`, `admin.py`), yang dipanggil aplikasi Laravel. Layanan ini hanya menjalankan prediksi. Pelatihan tidak pernah dijalankan di server.
+2. **Layanan prediksi Flask** (`app.py`), yang dipanggil aplikasi Laravel. Layanan ini hanya menjalankan prediksi. Pelatihan tidak pernah dijalankan di server.
 
 > **Model dilatih di perangkat pengembang.** Model yang dipakai sistem adalah S3 (`model/model_akhir.keras`, sama persis dengan `bukti/04_pelatihan/s3/model_s3.keras`, dipilih `11_evaluasi_semua_skenario.py`). Model ini dilatih di laptop peneliti dengan spesifikasi berikut (dicatat oleh `01_cek_lingkungan.py`):
 > - Intel Core i7-1355U, RAM 15,7 GB, Windows 11
@@ -54,13 +54,12 @@ Semua angka penting (learning rate, epoch, patience, skenario, ukuran citra, bat
 
 | Berkas | Isi |
 |---|---|
-| `config.py` | Semua parameter dan lokasi folder. Lokasi bisa diganti lewat variabel lingkungan `FOLDER_PROYEK`, `FOLDER_BUKTI`, `FOLDER_MODEL`, `FOLDER_HASIL_PENELITIAN` (dipakai di VPS) |
+| `config.py` | Semua parameter dan lokasi folder. Lokasi bisa diganti lewat variabel lingkungan `FOLDER_PROYEK`, `FOLDER_BUKTI`, `FOLDER_MODEL` (dipakai di VPS) |
 | `prapemrosesan.py` | Fungsi prapemrosesan yang sama untuk dataset dan layanan Flask, ditambah `ke_biner_beda_latar` untuk deteksi objek (objek lebih terang, lebih gelap, atau berbeda warna dari alas polos) |
 | `deteksi_objek.py` | Alur satu foto: deteksi objek dan bounding box (OpenCV), validasi jenis objek (opsional), kelayakan (model sistem) |
 | `pemeriksa_gemini.py` | Validasi jenis objek lewat Gemini API: semua objek dikirim dalam satu gambar kisi bernomor, jawabannya biji jagung atau bukan |
-| `model_aktif.py` | Model kelayakan dan nilai S yang sedang dipakai (bisa diganti tanpa mematikan layanan) |
+| `model_aktif.py` | Model kelayakan dan nilai S yang sedang dipakai |
 | `app.py` | Layanan prediksi |
-| `admin.py` | Endpoint admin (dataset dan model unggahan), hanya dengan header `X-Kunci-Layanan` |
 
 ## Endpoint layanan
 
@@ -69,16 +68,6 @@ Semua angka penting (learning rate, epoch, patience, skenario, ukuran citra, bat
 | `GET /` | Cek layanan | `status`, model aktif, keterangan bahwa model dilatih di perangkat pengembang |
 | `POST /predict` (form `file`) | Klasifikasi satu foto (Tabel 3.13). Hasil utama dari objek biji jagung terbesar; `prediksi` hanya `Layak` atau `Tidak Layak`. Foto tanpa biji jagung: 422; validasi Gemini tidak tersedia: 503 | `{"status":"sukses","prediksi":"Layak","skor_kepercayaan":97.31,"jenis":"Jagung Ketan Putih","objek":[...]}` |
 | `POST /deteksi` (form `file`) | Mode kamera: beberapa objek dalam satu frame (**mode percobaan**, di luar Batasan no. 4) | daftar `benih`, isinya sama dengan `objek` di `/predict` |
-| `GET /admin/dataset` | Jumlah citra per kelas | |
-| `GET /admin/dataset/<kelas>?halaman=n` | Daftar berkas, 24 per halaman | |
-| `GET /admin/dataset/<kelas>/<nama>/kecil` | Gambar kecil 240 px | JPEG |
-| `POST /admin/dataset/<kelas>` (form `gambar`, boleh banyak) | Tambah foto; ditolak bila benih tidak terdeteksi atau foto kembar (MD5) | `disimpan`, `ditolak` |
-| `DELETE /admin/dataset/<kelas>/<nama>` | Hapus foto tambahan (citra 1-500 dilindungi) | |
-| `GET /admin/dataset/tambahan.zip` | Unduh foto tambahan untuk dilatih di laptop | ZIP |
-| `GET /admin/model` | Model aktif, model unggahan, hasil penelitian, perangkat pelatihan | |
-| `POST /admin/model/unggah` (form `berkas`, `sisi_potong`, `keterangan`) | Simpan model `.keras`; diperiksa bisa dimuat, masukan 224x224x3, keluaran 1 peluang 0-1 | |
-| `POST /admin/model/aktif` (`{"sumber": id atau "penelitian"}`) | Ganti model yang dipakai | |
-| `DELETE /admin/model/<id>` | Hapus model unggahan yang tidak sedang dipakai | |
 
 Setiap isi `objek` berisi `x, y, w, h` (0-1 terhadap ukuran foto), `jenis`, `peluang_ketan`, `skor_jenis`, `peluang_layak` (kosong bila bukan jagung ketan putih), `prediksi`, dan `skor_kepercayaan`.
 
@@ -104,7 +93,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Layanan berjalan di `http://127.0.0.1:5000`. Untuk endpoint `/admin`, jalankan dulu `set KUNCI_LAYANAN=<teks acak>` dengan nilai yang sama seperti `FLASK_KUNCI_LAYANAN` di `.env` Laravel. Di laptop, penggantian model sengaja ditolak supaya model skripsi di `model/` tidak tertimpa.
+Layanan berjalan di `http://127.0.0.1:5000`.
 
 ## Di VPS
 

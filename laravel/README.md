@@ -6,11 +6,11 @@ Aplikasi web untuk admin dan petani, sekaligus API untuk aplikasi Android. Diban
 
 | Peran | Halaman | Isi |
 |---|---|---|
+| Semua | Login | Tombol Reset (mengosongkan isian), pilihan "Ingat saya", dan tautan lupa kata sandi lewat email |
 | Admin | Dashboard | Jumlah pengguna dan hasil klasifikasi |
-| Admin | Pengguna | Tambah, ubah, dan hapus akun. Tidak ada pendaftaran mandiri |
-| Admin | Dataset | Isi kelas Layak dan Tidak Layak, tambah foto dengan progress bar, hapus foto tambahan, unduh foto tambahan (.zip) |
-| Admin | Model | Unggah model `.keras` hasil latihan di laptop (bertahap, bisa dijeda dan dilanjutkan), pilih model aktif, kembali ke model penelitian, tabel hasil S1-S4 |
-| Admin | Riwayat | Klasifikasi seluruh pengguna |
+| Admin | Pengguna | Tambah, ubah, dan hapus akun. Tabel berisi No dan ID, dengan pencarian, urutan kolom, filter peran (Semua, Admin, Petani), dan unduhan CSV |
+| Admin | Riwayat | Klasifikasi seluruh pengguna. Tabel berisi No dan ID, dengan pencarian (nama, email, hasil, ID, tanggal), urutan kolom, filter peran, dan unduhan CSV |
+| Admin | Profil | Data akun dan ganti kata sandi (kata sandi lama, baru, dan konfirmasi). Email pemberitahuan dikirim setelah kata sandi diganti |
 | Petani | Dashboard, Klasifikasi, Riwayat | Unggah foto satu benih, lihat hasil dan skor, riwayat sendiri |
 
 ## Struktur
@@ -20,10 +20,10 @@ Aplikasi web untuk admin dan petani, sekaligus API untuk aplikasi Android. Diban
 | Rute web | `routes/web.php` |
 | Rute API | `routes/api.php` |
 | Controller web | `app/Http/Controllers` (Login, Dashboard, Klasifikasi, Riwayat, Pengguna) |
-| Controller admin | `app/Http/Controllers/Admin` (Dataset, Model, Unggahan) |
 | Controller API | `app/Http/Controllers/Api` (Sesi, Klasifikasi) |
-| Pemanggil Flask | `app/Services/LayananPrediksi.php` (prediksi), `app/Services/LayananAdminFlask.php` (dataset dan model) |
-| Unggahan bertahap | `app/Services/UnggahanBertahap.php`, `public/js/unggah-bertahap.js` |
+| Pemanggil Flask | `app/Services/LayananPrediksi.php` (prediksi) |
+| Pencarian, urutan, filter, dan unduhan tabel | `app/Support/Tabel.php`, `resources/views/komponen` |
+| Email | Tautan atur ulang kata sandi (`AppServiceProvider`) dan pemberitahuan kata sandi diubah (`app/Notifications/SandiDiubah.php`) |
 | Validasi foto | `app/Http/Requests/UnggahCitraRequest.php` (JPEG/PNG, maksimal 10 MB) |
 | Pembatas peran | `app/Http/Middleware/CekRole.php` |
 | Tampilan | `resources/views`, `public/css/app.css`, huruf Plus Jakarta Sans di `public/fonts` |
@@ -43,19 +43,15 @@ Alamatnya `https://api.skripsi-danur.synvorateknologiindonesia.web.id/api`. Semu
 | `POST /keluar` | Menghapus token |
 | `POST /klasifikasi` (form `gambar`) | Klasifikasi satu foto lalu simpan ke riwayat |
 | `POST /deteksi` (form `frame`, JPEG) | Mode kamera; tidak disimpan ke riwayat |
-| `GET /riwayat?page=n` | Riwayat milik petani, 15 per halaman |
+| `GET /riwayat?page=n&cari=...` | Riwayat milik petani, 15 per halaman. `cari` opsional: hasil, ID, atau tanggal (27/11/2026) |
+| `PUT /ubah-sandi` (`sandi_lama`, `password`, `password_confirmation`) | Ganti kata sandi; token HP lain dicabut |
 | `GET /riwayat/{id}/gambar` | Foto riwayat; hanya bisa diambil pemiliknya |
 
 Token dikirim lewat header `Authorization: Bearer <token>`.
 
-## Unggahan model bertahap
+## Email
 
-1. `POST /admin/unggahan` dengan nama, ukuran, dan sidik berkas. Server membuat sesi, atau mengembalikan sesi lama bila berkasnya sama.
-2. `POST /admin/unggahan/{id}/{indeks}` untuk setiap potongan 4 MB, dikirim lewat 3 jalur sekaligus. Header `X-Sha256` dicocokkan di server, dan potongan ditulis langsung ke posisinya.
-3. `GET /admin/unggahan/{id}` menunjukkan potongan yang sudah diterima. Data ini dipakai untuk melanjutkan setelah halaman dimuat ulang.
-4. `POST /admin/model` meneruskan berkas lengkap ke Flask sebagai aliran, lalu folder unggahan dihapus.
-
-Unggahan yang tidak disentuh lebih dari sehari dibersihkan otomatis.
+Email lupa kata sandi dan pemberitahuan ganti kata sandi dikirim lewat pengaturan `MAIL_*` di `.env`. Bawaan `.env.example` adalah `MAIL_MAILER=log`, jadi email hanya ditulis ke `storage/logs/laravel.log` dan tidak sampai ke kotak masuk. Supaya email benar-benar terkirim, isi `MAIL_MAILER=smtp` beserta `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS` dari penyedia email (misalnya Gmail dengan App Password), lalu jalankan `php artisan config:clear`.
 
 ## Menjalankan dan menguji di laptop
 

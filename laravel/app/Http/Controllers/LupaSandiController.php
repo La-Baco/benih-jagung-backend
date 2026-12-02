@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Notifications\SandiDiubah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 
@@ -54,6 +55,7 @@ class LupaSandiController extends Controller
             $pengguna->forceFill(['password' => $sandiBaru])->save();
             // Token aplikasi Android yang lama dicabut, jadi HP lain harus masuk dengan sandi baru.
             $pengguna->tokens()->delete();
+            SandiDiubah::kirimKe($pengguna);
         });
 
         if ($status === Password::PASSWORD_RESET) {

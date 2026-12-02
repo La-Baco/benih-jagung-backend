@@ -1,8 +1,7 @@
 """Model yang sedang dipakai layanan prediksi.
 
-Dipisah dari app.py karena halaman admin bisa mengganti model tanpa
-mematikan layanan. Model dan nilai S selalu dimuat berpasangan, sebab
-model hasil pelatihan ulang bisa memakai S yang berbeda.
+Model dan nilai S selalu dimuat berpasangan, sebab model hasil pelatihan
+ulang bisa memakai S yang berbeda.
 """
 
 import json

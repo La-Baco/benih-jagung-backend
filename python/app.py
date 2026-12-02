@@ -5,8 +5,8 @@ di komputer yang sama, bukan peramban pengguna. Di VPS layanan ini berada di
 jaringan internal Docker dan tidak dibuka ke internet.
 
 Layanan ini tidak melatih model. Model dilatih di perangkat pengembang dengan
-04_latih.py dan 05_evaluasi.py, lalu dipasang di sini (folder model/ atau
-lewat menu Model di halaman admin).
+04_latih.py dan 05_evaluasi.py, lalu dipasang di folder model/. Menu Dataset
+dan Model di halaman admin sudah dihapus (revisi 2 Desember 2026).
 
 Menjalankan:
     python app.py
@@ -21,7 +21,6 @@ import deteksi_objek
 import model_aktif
 import pemeriksa_gemini
 import prapemrosesan as pp
-from admin import admin
 
 EKSTENSI_DIIZINKAN = {".jpg", ".jpeg", ".png"}
 
@@ -30,18 +29,8 @@ KETERANGAN_PELATIHAN = ("Model dilatih di perangkat pengembang (laptop peneliti)
                         "Layanan ini hanya menjalankan prediksi.")
 
 app = Flask(__name__)
-# Batas umum 60 MB (unggahan dataset bisa berisi beberapa foto). Hanya unggahan model .keras dari
-# admin yang boleh lebih besar, dan itu datang dari Laravel di jaringan internal.
-BATAS_UMUM = 60 * 1024 * 1024
-BATAS_MODEL = 400 * 1024 * 1024
-app.config["MAX_CONTENT_LENGTH"] = BATAS_MODEL
-app.register_blueprint(admin)
-
-
-@app.before_request
-def batasi_ukuran():
-    if request.path != "/admin/model/unggah" and (request.content_length or 0) > BATAS_UMUM:
-        return gagal("Total unggahan melebihi 60 MB. Kirim foto dalam beberapa kali unggah.", 413)
+# Foto sudah dibatasi 10 MB oleh Laravel; batas ini hanya pengaman tambahan.
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
 
 model_aktif.muat()
 
@@ -52,7 +41,7 @@ def gagal(pesan, kode):
 
 @app.errorhandler(413)
 def berkas_terlalu_besar(_):
-    return gagal("Ukuran model melebihi 400 MB.", 413)
+    return gagal("Ukuran berkas maksimal 10 MB.", 413)
 
 
 @app.get("/")

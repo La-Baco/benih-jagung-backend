@@ -17,13 +17,12 @@
             @if (auth()->user()->role === 'Admin')
                 <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'aktif' : '' }}">Dashboard</a>
                 <a href="{{ route('admin.pengguna.index') }}" class="{{ request()->routeIs('admin.pengguna.*') ? 'aktif' : '' }}">Pengguna</a>
-                <a href="{{ route('admin.dataset.index') }}" class="{{ request()->routeIs('admin.dataset.*') ? 'aktif' : '' }}">Dataset</a>
-                <a href="{{ route('admin.model.index') }}" class="{{ request()->routeIs('admin.model.*') ? 'aktif' : '' }}">Model</a>
             @else
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'aktif' : '' }}">Dashboard</a>
                 <a href="{{ route('klasifikasi') }}" class="{{ request()->routeIs('klasifikasi') ? 'aktif' : '' }}">Klasifikasi</a>
             @endif
             <a href="{{ route('riwayat') }}" class="{{ request()->routeIs('riwayat') ? 'aktif' : '' }}">Riwayat</a>
+            <a href="{{ route('profil') }}" class="{{ request()->routeIs('profil') ? 'aktif' : '' }}">Profil</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit">Logout</button>
@@ -46,5 +45,7 @@
         @yield('konten')
     </main>
 </div>
+<script src="{{ asset('js/formulir.js') }}?v={{ filemtime(public_path('js/formulir.js')) }}"></script>
+@stack('skrip')
 </body>
 </html>

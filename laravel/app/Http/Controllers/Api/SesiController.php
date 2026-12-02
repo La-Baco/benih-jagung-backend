@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\SandiDiubah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -91,6 +92,29 @@ class SesiController extends Controller
             Password::RESET_THROTTLED => response()->json(['message' => 'Tautan baru saja dikirim. Tunggu satu menit lalu coba lagi.'], 429),
             default => response()->json(['message' => 'Tautan gagal dikirim. Coba lagi beberapa saat.'], 500),
         };
+    }
+
+    // Ubah kata sandi dari halaman Akun aplikasi. Token HP lain dicabut, token HP ini tetap berlaku.
+    public function ubahSandi(Request $request)
+    {
+        $request->validate([
+            'sandi_lama' => ['required', 'current_password:sanctum'],
+            'password' => ['required', 'min:8', 'confirmed', 'different:sandi_lama'],
+        ], [
+            'sandi_lama.required' => 'Kata sandi lama wajib diisi.',
+            'sandi_lama.current_password' => 'Kata sandi lama salah.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak sama.',
+            'password.different' => 'Kata sandi baru harus berbeda dari kata sandi lama.',
+        ]);
+
+        $pengguna = $request->user();
+        $pengguna->forceFill(['password' => $request->input('password')])->save();
+        $pengguna->tokens()->where('id', '!=', $pengguna->currentAccessToken()->id)->delete();
+        SandiDiubah::kirimKe($pengguna);
+
+        return response()->json(['message' => 'Kata sandi berhasil diubah.']);
     }
 
     public function saya(Request $request)

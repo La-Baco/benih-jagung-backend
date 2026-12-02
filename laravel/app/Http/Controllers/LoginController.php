@@ -23,7 +23,8 @@ class LoginController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        if (! Auth::attempt($data)) {
+        // "Ingat saya": sesi tetap tersimpan lewat cookie remember_token walau browser ditutup.
+        if (! Auth::attempt($data, $request->boolean('ingat'))) {
             return back()
                 ->withErrors(['email' => 'Login gagal. Email atau kata sandi salah.'])
                 ->onlyInput('email');
